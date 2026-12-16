@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#F4EFE6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="블럭 퍼즐">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>블럭 퍼즐 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#F4EFE6,#1C1914);--panel:light-dark(#FFFDF8,#26221B);--ink:light-dark(#2A2418,#EFE7D8);--mute:light-dark(#7A705F,#A89E8C);--line:light-dark(#E2DACB,#3A342A);--accent:#B4462F;--wood:#E8CC93;--field:light-dark(#fff,#1F1C16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Noto Sans KR','Apple SD Gothic Neo',sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line);app-region:drag;position:sticky;top:0;z-index:5}
+header *{app-region:no-drag}
+header h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.01em;app-region:drag}
+header .sp{flex:1}
+.logo{width:34px;height:34px}
+button,select,input{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);cursor:pointer;font-weight:600}
+button:hover{border-color:#B9A57E}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.pri:hover{filter:brightness(1.06)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #E9A23B;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+main{padding:16px 20px 40px;max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bar .sp{flex:1}
+button.big{min-height:48px;font-size:17px;padding:0 22px;border-radius:12px}
+.seg.big button{min-height:48px;font-size:16px;padding:0 18px;flex:0 0 auto}
+.leadrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:-4px}
+.lead{margin:0;color:var(--mute);font-size:14px;flex:1 1 300px}
+#unuse{min-height:34px;font-size:13px}
+.lead b{color:var(--ink)}
+.more summary{font-size:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-top:12px}
+.cols h2{font-size:15px;margin:0 0 8px;font-weight:800}
+.ans{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ans .ansgrid{flex-basis:100%}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.box h2{font-size:15px;margin:0 0 10px;font-weight:800}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
+.row label{flex:1}
+.lv{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.lv i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--field)}
+.step button{border:0;border-radius:0;min-height:36px;width:36px;padding:0;font-size:18px;background:transparent}
+.step span{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+select{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--field);padding:0 8px;font-size:15px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+input[type=text]{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--field);padding:0 10px;width:100%;font-size:16px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;min-height:38px;font-size:14px;padding:0 6px;background:var(--field)}
+.seg button[aria-pressed=true]{background:#3B3223;color:#fff}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:#E8CC93;color:#1C1914}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{flex:1 1 auto}
+details summary{cursor:pointer;font-weight:800;font-size:15px;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+details summary::after{content:'+';font-size:20px;color:var(--mute)}
+details[open] summary::after{content:'−'}
+.pieces{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px}
+.pc{display:flex;align-items:center;gap:6px}
+.pc b{width:14px}
+.pc .step button{width:30px;min-height:32px}
+.sheetwrap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.sheettop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sheettop h2{margin:0;font-size:17px;font-weight:800;flex:1}
+.status{font-size:13px;color:var(--mute)}
+.status.ok{color:#2F7D5B;font-weight:700}
+.page{background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 8px 28px rgba(60,40,10,.12);margin:0 auto 16px;overflow:hidden}
+.page svg{display:block;width:100%;height:auto}
+.ans{margin-top:8px}
+.ansgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.acard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--field)}
+.acard h3{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.acard h3 small{font-weight:500;color:var(--mute);font-size:12px}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:light-dark(#FBF7EE,#1A1712);border-radius:8px}
+.views div{text-align:center;font-size:11px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 8px;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:2px;font-size:13px;font-weight:700}
+.note{font-size:13px;margin:2px 0 6px;color:var(--ink)}
+.acard button{min-height:34px;font-size:13px;padding:0 10px}
+.hist{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.hi{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px}
+.hi span{flex:1}
+.hi button{min-height:32px;font-size:12px;padding:0 8px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2A2418;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.busy{opacity:.55;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media print{
+  header,.bar,.leadrow,.ans,.more,.toast{display:none!important}
+  body{background:#fff}
+  main{display:block;padding:0;margin:0;max-width:none}
+    .page{box-shadow:none;border-radius:0;margin:0;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  .page svg{width:100%;height:auto}
+}
+</style>
+<style id="pagesize">@page{size:420mm 297mm;margin:0}</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><polygon points="17,3 30,10.5 17,18 4,10.5" fill="#F7E4B8" stroke="#5B4A2F" stroke-width="1.2" stroke-linejoin="round"/><polygon points="4,10.5 17,18 17,31 4,23.5" fill="#E8CC93" stroke="#5B4A2F" stroke-width="1.2" stroke-linejoin="round"/><polygon points="17,18 30,10.5 30,23.5 17,31" fill="#B4462F" stroke="#5B4A2F" stroke-width="1.2" stroke-linejoin="round"/></svg>
+  <h1>블럭 퍼즐 만들기</h1>
+  <span class="sp"></span>
+  <button id="install" hidden>맥 앱으로 설치</button>
+</header>
+<main>
+  <div class="bar">
+    <div class="seg big" id="preset" role="group" aria-label="난이도">
+      <button data-v="easy">쉽게</button><button data-v="mix">골고루</button><button data-v="hard">어렵게</button>
+    </div>
+    <span class="sp"></span>
+    <button id="gen" class="big">새로 뽑기</button>
+    <button id="print" class="pri big">인쇄</button>
+  </div>
+  <div class="leadrow"><p class="lead" id="lead"></p><button id="unuse" hidden>안 썼어요, 기록에서 빼기</button></div>
+  <div id="pages"></div>
+  <div class="ans">
+    <button id="ansToggle" aria-expanded="false">정답 보기</button>
+    <span class="hint">아이에게 보여 주기 전에 어른이 미리 보는 곳이에요. 인쇄에는 안 나와요.</span>
+    <div id="answers" class="ansgrid" hidden></div>
+  </div>
+  <details class="box more">
+    <summary>설정 바꾸기</summary>
+    <div class="cols">
+      <section>
+        <h2>단계별 문제 수</h2>
+        <div id="levels"></div>
+        <h2 style="margin-top:14px">연결 문제</h2>
+        <div class="row"><label for="chainKind">놀이</label><select id="chainKind"><option value="none">없음</option><option value="move">조각 1개 옮기기</option><option value="add">조각 1개 더하기</option><option value="remove">조각 1개 빼기</option></select></div>
+        <div class="row"><label for="chainLevel">시작 단계</label><select id="chainLevel"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+        <div class="row"><label>한 줄에 문제 수</label><span class="step" data-k="chainLen"></span></div>
+        <div class="row"><label>줄 수</label><span class="step" data-k="chainCount"></span></div>
+        <p class="hint">바꾼 뒤 "새로 뽑기"를 누르면 반영돼요.</p>
+      </section>
+      <section>
+        <h2>시트</h2>
+        <div class="row"><label for="title">제목</label></div>
+        <input type="text" id="title" maxlength="40">
+        <div class="row" style="margin-top:8px"><label>종이</label></div>
+        <div class="seg" id="paper"><button data-v="a3l">A3 가로</button><button data-v="a4l">A4 가로</button><button data-v="a4p">A4 세로</button></div>
+        <div class="row" style="margin-top:8px"><label>카드에 보일 것</label></div>
+        <div class="seg" id="mode"><button data-v="both">그림+높이표</button><button data-v="pic">그림만</button><button data-v="table">높이표만</button></div>
+        <div class="row"><label for="countBox">"큐브는 모두 몇 개?" 칸</label><input type="checkbox" id="countBox"></div>
+        <div class="row"><label for="nameLine">"이름 지어 주기" 칸</label><input type="checkbox" id="nameLine"></div>
+      </section>
+      <section>
+        <h2>가진 조각 개수</h2>
+        <p class="hint">문제는 이 개수 안에서만 만들어요.</p>
+        <div class="pieces" id="pieces"></div>
+        <div class="row" style="margin-top:8px"><label for="mirror">좌우만 뒤집힌 모양도 같은 모양으로 보기</label><input type="checkbox" id="mirror"></div>
+      </section>
+    </div>
+  </details>
+  <details class="box more" id="histBox">
+    <summary>지난 시트 (안 쓴 시트 빼기)</summary>
+    <p class="hint" id="histInfo"></p>
+    <div class="hist" id="hist"></div>
+    <div class="actions" style="margin-top:10px"><button id="saveOnly">인쇄 없이 지금 시트를 기록에 저장</button><button id="dl" hidden>인쇄용 파일만 저장</button></div>
+  </details>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>const EXISTING50 = [];</script>
+<script>// ===== 블럭 퍼즐 엔진: 조각, 회전, 생성, 중복 키, 연결 문제 (DOM 없음) =====
+const Engine = (() => {
+  // 사진 속 12조각 = 큐브 1~4개로 만들 수 있는 모양 전부.
+  // letter 는 기존 50문제 PDF의 알파벳(1·2단계 문제에서 역산해 하나로 확정).
+  const PIECES = [
+    { id: 'A', name: '세 갈래', cells: [[0,0,0],[1,0,0],[0,1,0],[0,0,1]] },
+    { id: 'B', name: '네모', cells: [[0,0,0],[1,0,0],[0,1,0],[1,1,0]] },
+    { id: 'C', name: 'T자', cells: [[0,0,0],[1,0,0],[2,0,0],[1,1,0]] },
+    { id: 'D', name: '비틀린 조각 1', cells: [[0,0,0],[1,0,0],[1,1,0],[1,1,1]] },
+    { id: 'E', name: '긴 막대(4)', cells: [[0,0,0],[1,0,0],[2,0,0],[3,0,0]] },
+    { id: 'F', name: '비틀린 조각 2', cells: [[1,0,0],[0,0,0],[0,1,0],[0,1,1]] },
+    { id: 'G', name: '막대(3)', cells: [[0,0,0],[1,0,0],[2,0,0]] },
+    { id: 'H', name: 'ㄱ자(4)', cells: [[0,0,0],[1,0,0],[2,0,0],[0,1,0]] },
+    { id: 'I', name: '막대(2)', cells: [[0,0,0],[1,0,0]] },
+    { id: 'J', name: 'S자', cells: [[0,0,0],[1,0,0],[1,1,0],[2,1,0]] },
+    { id: 'K', name: 'ㄱ자(3)', cells: [[0,0,0],[1,0,0],[0,1,0]] },
+    { id: 'L', name: '큐브 1개', cells: [[0,0,0]] },
+  ];
+  const PIECE = Object.fromEntries(PIECES.map(p => [p.id, p]));
+
+  const LEVELS = {
+    1: { pieces: [2, 2], box: [3, 3], h: 3, tries: 30 },
+    2: { pieces: [3, 3], box: [3, 4], h: 4, tries: 30 },
+    3: { pieces: [4, 5], box: [4, 4], h: 4, tries: 40 },
+    4: { pieces: [5, 7], box: [4, 4], h: 4, tries: 50 },
+    5: { pieces: [9, 12], box: [5, 5], h: 4, tries: 70 },
+  };
+
+  // ---- 난수 (씨앗을 주면 같은 문제를 다시 뽑을 수 있다) ----
+  function rng(seed) {
+    let a = seed >>> 0;
+    const f = () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    f.int = (lo, hi) => lo + Math.floor(f() * (hi - lo + 1));
+    f.pick = arr => arr[Math.floor(f() * arr.length)];
+    f.shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+    return f;
+  }
+
+  // ---- 회전 (거울상 없는 24가지: 실물 조각은 뒤집어도 거울상이 안 됨) ----
+  const ROT = [];
+  (() => {
+    const perms = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+    for (const p of perms) for (let s = 0; s < 8; s++) {
+      const sg = [s & 1 ? -1 : 1, s & 2 ? -1 : 1, s & 4 ? -1 : 1];
+      const m = [[0,0,0],[0,0,0],[0,0,0]];
+      for (let i = 0; i < 3; i++) m[i][p[i]] = sg[i];
+      const det = m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1]) - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0]) + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+      if (det === 1) ROT.push(m);
+    }
+  })();
+
+  const k3 = (x, y, z) => x + ',' + y + ',' + z;
+  function norm(cells) {
+    let mx = Infinity, my = Infinity, mz = Infinity;
+    for (const [x, y, z] of cells) { mx = Math.min(mx, x); my = Math.min(my, y); mz = Math.min(mz, z); }
+    return cells.map(([x, y, z]) => [x - mx, y - my, z - mz]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  }
+  const ORIENT = {};
+  for (const p of PIECES) {
+    const seen = new Map();
+    for (const m of ROT) {
+      const c = norm(p.cells.map(v => [0, 1, 2].map(i => m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2])));
+      const key = c.map(v => v.join(',')).join(';');
+      if (!seen.has(key)) seen.set(key, c);
+    }
+    ORIENT[p.id] = [...seen.values()];
+  }
+
+  // ---- 높이표 ----
+  function heights(cells) {
+    const hm = new Map();
+    for (const [x, y, z] of cells) { const k = x + ',' + y; hm.set(k, Math.max(hm.get(k) || 0, z + 1)); }
+    return hm;
+  }
+  // 표의 줄 목록(맨 위 줄 = 뒤쪽). 0은 빈칸.
+  function rowsOf(cells) {
+    const hm = heights(cells);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const k of hm.keys()) { const [x, y] = k.split(',').map(Number); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const rows = [];
+    for (let y = y1; y >= y0; y--) { const r = []; for (let x = x0; x <= x1; x++) r.push(hm.get(x + ',' + y) || 0); rows.push(r); }
+    return rows;
+  }
+  function cellsFromRows(rows) {
+    const cells = [], n = rows.length;
+    rows.forEach((r, ri) => r.forEach((h, x) => { for (let z = 0; z < h; z++) cells.push([x, n - 1 - ri, z]); }));
+    return cells;
+  }
+  function parseRows(s) { return s.split('/').map(r => [...r].map(Number)); }
+
+  // 위에서 보며 돌리기·옮기기에 상관없는 고유 키. mirror=true 면 거울상도 같은 모양.
+  function shapeKey(cells, mirror) {
+    const hm = heights(cells);
+    const pts = [...hm.entries()].map(([k, h]) => { const [x, y] = k.split(',').map(Number); return [x, y, h]; });
+    let best = null;
+    for (const mi of mirror ? [false, true] : [false]) for (let r = 0; r < 4; r++) {
+      const q = pts.map(([x, y, h]) => { if (mi) x = -x; for (let i = 0; i < r; i++) [x, y] = [-y, x]; return [x, y, 0, h]; });
+      const cells2 = [];
+      for (const [x, y, , h] of q) for (let z = 0; z < h; z++) cells2.push([x, y, z]);
+      const key = rowsOf(cells2).map(r => r.map(h => h < 10 ? h : '(' + h + ')').join('')).join('/');
+      if (best === null || key < best) best = key;
+    }
+    return best;
+  }
+
+  const DIRS = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+
+  function connected(cellSet) {
+    if (cellSet.size === 0) return true;
+    const start = cellSet.values().next().value;
+    const seen = new Set([start]), st = [start];
+    while (st.length) {
+      const [x, y, z] = st.pop().split(',').map(Number);
+      for (const d of DIRS) { const n = k3(x + d[0], y + d[1], z + d[2]); if (cellSet.has(n) && !seen.has(n)) { seen.add(n); st.push(n); } }
+    }
+    return seen.size === cellSet.size;
+  }
+  function columnShape(cellSet) {
+    for (const c of cellSet) { const [x, y, z] = c.split(',').map(Number); if (z > 0 && !cellSet.has(k3(x, y, z - 1))) return false; }
+    return true;
+  }
+
+  function bbox(cellSet) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, h = 0;
+    for (const c of cellSet) { const [x, y, z] = c.split(',').map(Number); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); h = Math.max(h, z + 1); }
+    return { w: x1 - x0 + 1, d: y1 - y0 + 1, h };
+  }
+  const fitsBox = (b, box, hmax) => b.h <= hmax && ((b.w <= box[0] && b.d <= box[1]) || (b.w <= box[1] && b.d <= box[0]));
+
+  // 지금 모양(cellSet)에 조각 pid 를 붙일 수 있는 자리들. 결과 모양도 바닥부터 빈틈없이 쌓인 모양이어야 한다.
+  function placements(cellSet, pid, box, hmax) {
+    const out = [], seenPl = new Set();
+    const targets = [];
+    if (cellSet.size === 0) targets.push([0, 0, 0]);
+    else for (const c of cellSet) {
+      const [x, y, z] = c.split(',').map(Number);
+      for (const d of DIRS) { const n = [x + d[0], y + d[1], z + d[2]]; if (n[2] >= 0 && !cellSet.has(k3(...n))) targets.push(n); }
+    }
+    for (const o of ORIENT[pid]) for (const t of targets) for (const a of o) {
+      const dx = t[0] - a[0], dy = t[1] - a[1], dz = t[2] - a[2];
+      const cells = o.map(([x, y, z]) => [x + dx, y + dy, z + dz]);
+      if (cells.some(c => c[2] < 0)) continue;
+      const keys = cells.map(c => k3(...c));
+      const sig = keys.slice().sort().join('|');
+      if (seenPl.has(sig)) continue; seenPl.add(sig);
+      if (keys.some(k => cellSet.has(k))) continue;
+      const ks = new Set(keys);
+      let ok = true, contacts = 0;
+      for (const [x, y, z] of cells) {
+        if (z > 0 && !cellSet.has(k3(x, y, z - 1)) && !ks.has(k3(x, y, z - 1))) { ok = false; break; }
+        for (const d of DIRS) if (cellSet.has(k3(x + d[0], y + d[1], z + d[2]))) contacts++;
+      }
+      if (!ok || (cellSet.size && contacts === 0)) continue;
+      const union = new Set([...cellSet, ...keys]);
+      const b = bbox(union);
+      if (!fitsBox(b, box, hmax)) continue;
+      out.push({ cells, keys, contacts, b });
+    }
+    return out;
+  }
+
+  function weightedPick(r, cands, wf) {
+    let tot = 0; const w = cands.map(c => { const v = wf(c); tot += v; return v; });
+    let t = r() * tot;
+    for (let i = 0; i < cands.length; i++) { t -= w[i]; if (t <= 0) return cands[i]; }
+    return cands[cands.length - 1];
+  }
+
+  const placeWeight = c => Math.pow(c.contacts + 1, 3) / (c.b.w * c.b.d);
+
+  function build(r, pieceIds, box, hmax) {
+    const set = new Set(), pl = [];
+    for (const pid of pieceIds) {
+      const cands = placements(set, pid, box, hmax);
+      if (!cands.length) return null;
+      const c = weightedPick(r, cands, placeWeight);
+      c.keys.forEach(k => set.add(k));
+      pl.push({ p: pid, cells: c.cells });
+    }
+    return pl;
+  }
+
+  function cellsOf(pl) { const a = []; for (const q of pl) for (const c of q.cells) a.push(c); return a; }
+  function setOf(pl) { const s = new Set(); for (const q of pl) for (const c of q.cells) s.add(k3(...c)); return s; }
+
+  // 기둥 윗면이 그림에서 얼마나 보이는지(0~1). 앞 그림은 (+x,-y,+z) 쪽, 반대쪽 그림은 (-x,+y,+z) 쪽에서 본다
+  const SAMPLES = []; for (const a of [0.125, 0.375, 0.625, 0.875]) for (const b of [0.125, 0.375, 0.625, 0.875]) SAMPLES.push([a, b]);
+  function topVisibility(cells) {
+    const hm = heights(cells);
+    let maxH = 0; for (const h of hm.values()) maxH = Math.max(maxH, h);
+    const out = [];
+    for (const [k, h] of hm) {
+      const [x, y] = k.split(',').map(Number);
+      const vis = [1, -1].map(sx => {
+        let ok = 0;
+        for (const [a, b] of SAMPLES) {
+          let hid = false;
+          for (let t = 0.03; t <= maxH - h + 0.01 && !hid; t += 0.06) {
+            const H = hm.get(Math.floor(x + a + sx * t) + ',' + Math.floor(y + b - sx * t)) || 0;
+            if (h + t < H) hid = true;
+          }
+          if (!hid) ok++;
+        }
+        return ok / SAMPLES.length;
+      });
+      out.push({ front: vis[0], back: vis[1] });
+    }
+    return out;
+  }
+  // 앞에서도 반대쪽에서도 윗면이 안 보이는 기둥이 있으면 그림으로 알아볼 수 없다
+  const badView = cells => topVisibility(cells).some(v => v.front === 0 && v.back === 0);
+  // 이어지는 문제에서는 앞 그림에서 윗면이 잘 보이는 자리를 먼저 고른다
+  const clearFront = cells => topVisibility(cells).every(v => v.front >= 0.35);
+  const preferClear = (cands, base) => { const ok = cands.filter(c => clearFront([...base, ...c.cells])); return ok.length ? ok : cands; };
+
+  function score(r, pl, level) {
+    const s = setOf(pl), b = bbox(s);
+    const foot = heights(cellsOf(pl)).size;
+    const fill = foot / (b.w * b.d);
+    const compact = s.size / (b.w * b.d * b.h);
+    let sc = fill * 1.2 + compact + r() * 0.35;
+    if (level >= 2 && b.h === 1) sc -= 0.8;          // 납작한 모양은 덜 재미있다
+    if (Math.max(b.w, b.d) > 2 * Math.min(b.w, b.d) + 1) sc -= 0.4; // 너무 길쭉한 모양
+    if (b.h > Math.max(b.w, b.d) + 1) sc -= 0.6;      // 가늘고 높은 탑은 쓰러지기 쉽다
+    if (foot < 3 && level >= 2) sc -= 0.5;
+    if (level >= 2 && s.size === b.w * b.d * b.h) sc -= 1.0; // 꽉 찬 직육면체는 그림만 봐도 뻔하다
+    for (const v of topVisibility(cellsOf(pl))) {      // 앞 그림에서 가려진 기둥은 알아보기 어렵다
+      if (v.front === 0 && v.back === 0) sc -= 5;
+      else if (v.front === 0) sc -= 2.5;
+      else if (v.front < 0.35) sc -= 1.2;
+      else if (v.front < 0.65) sc -= 0.5;
+    }
+    return sc;
+  }
+
+  // 조각 재고에서 n개 뽑기
+  function drawPieces(r, stock, n, level) {
+    const pool = [];
+    for (const p of PIECES) for (let i = 0; i < (stock[p.id] || 0); i++) pool.push(p.id);
+    if (pool.length < n) return null;
+    r.shuffle(pool);
+    // 1단계에는 아주 작은 조각 둘만 고르는 일이 없게, 높은 단계일수록 큰 조각을 먼저
+    const pick = pool.slice(0, n);
+    const cubes = pick.reduce((s, id) => s + PIECE[id].cells.length, 0);
+    if (level === 1 && cubes < 5 && pool.length > 2 && (drawPieces.depth = (drawPieces.depth || 0) + 1) < 40) return drawPieces(r, stock, n, level);
+    drawPieces.depth = 0;
+    return pick.sort((a, b) => PIECE[b].cells.length - PIECE[a].cells.length || (r() - 0.5));
+  }
+
+  function stockTotal(stock) { return PIECES.reduce((s, p) => s + (stock[p.id] || 0), 0); }
+
+  // 한 문제 만들기. used: 이미 쓴 키(Set), 결과 { level, pl, key }
+  function makeProblem(r, level, stock, used, mirror) {
+    const L = LEVELS[level];
+    const maxN = Math.min(L.pieces[1], stockTotal(stock));
+    const minN = Math.min(L.pieces[0], maxN);
+    let best = null, found = 0;
+    for (let t = 0; t < L.tries * 8 && found < L.tries; t++) {
+      const n = r.int(minN, maxN);
+      const ids = drawPieces(r, stock, n, level);
+      if (!ids) break;
+      const pl = build(r, ids, L.box, L.h);
+      if (!pl) continue;
+      const key = shapeKey(cellsOf(pl), mirror);
+      if (used.has(key)) continue;
+      found++;
+      const sc = score(r, pl, level);
+      if (!best || sc > best.sc) best = { sc, pl, key };
+    }
+    if (!best) return null;
+    return { level, pl: best.pl, key: best.key };
+  }
+
+  // ---- 연결 문제: 앞 문제에서 조각 하나를 옮기기 / 더하기 / 빼기 ----
+  function usedCounts(pl) { const c = {}; for (const q of pl) c[q.p] = (c[q.p] || 0) + 1; return c; }
+
+  function nextInChain(r, prev, kind, stock, used, mirror) {
+    const L = LEVELS[Math.max(prev.level, 1)];
+    const box = [L.box[0] + 1, L.box[1] + 1], hmax = L.h;
+    const order = r.shuffle(prev.pl.map((_, i) => i));
+    const tries = [];
+    if (kind === 'remove') {
+      if (prev.pl.length < 3) return null;
+      for (const i of order) {
+        const rest = prev.pl.filter((_, j) => j !== i);
+        const s = setOf(rest);
+        if (!columnShape(s) || !connected(s) || badView(cellsOf(rest))) continue;
+        const key = shapeKey(cellsOf(rest), mirror);
+        if (used.has(key)) continue;
+        return { level: prev.level, pl: rest, key, chain: { kind, piece: prev.pl[i].p } };
+      }
+      return null;
+    }
+    if (kind === 'add') {
+      const have = usedCounts(prev.pl);
+      const free = r.shuffle(PIECES.map(p => p.id).filter(id => (stock[id] || 0) > (have[id] || 0)));
+      const s = setOf(prev.pl);
+      for (const pid of free) {
+        const cands = placements(s, pid, box, hmax).filter(c => !used.has(shapeKey([...cellsOf(prev.pl), ...c.cells], mirror)) && !badView([...cellsOf(prev.pl), ...c.cells]));
+        if (!cands.length) continue;
+        const c = weightedPick(r, preferClear(cands, cellsOf(prev.pl)), placeWeight);
+        const pl = [...prev.pl, { p: pid, cells: c.cells }];
+        return { level: prev.level, pl, key: shapeKey(cellsOf(pl), mirror), chain: { kind, piece: pid, moved: pl.length - 1 } };
+      }
+      return null;
+    }
+    // move: 바로 앞에서 옮긴 조각은 되도록 다시 옮기지 않는다
+    if (prev.chain && prev.chain.moved != null) { const j = order.indexOf(prev.chain.moved); if (j >= 0) { order.splice(j, 1); order.push(prev.chain.moved); } }
+    for (const i of order) {
+      const rest = prev.pl.filter((_, j) => j !== i);
+      const s = setOf(rest);
+      if (!columnShape(s) || !connected(s)) continue;
+      const pid = prev.pl[i].p;
+      const oldSig = prev.pl[i].cells.map(c => k3(...c)).sort().join('|');
+      const cands = placements(s, pid, box, hmax).filter(c => c.keys.slice().sort().join('|') !== oldSig);
+      const good = cands.filter(c => !used.has(shapeKey([...cellsOf(rest), ...c.cells], mirror)) && !badView([...cellsOf(rest), ...c.cells]));
+      if (!good.length) continue;
+      const c = weightedPick(r, preferClear(good, cellsOf(rest)), placeWeight);
+      const pl = [...rest, { p: pid, cells: c.cells }];
+      return { level: prev.level, pl, key: shapeKey(cellsOf(pl), mirror), chain: { kind, piece: pid, moved: pl.length - 1 } };
+    }
+    return null;
+  }
+
+  function makeChain(r, level, kind, len, stock, used, mirror) {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const local = new Set(used);
+      // 빼기는 조각이 넉넉한 데서 시작, 더하기는 재고가 남아야 한다
+      const startLevel = kind === 'add' ? Math.max(1, level) : level;
+      const first = makeProblem(r, startLevel, stock, local, mirror);
+      if (!first) return null;
+      local.add(first.key);
+      const chain = [first];
+      let ok = true;
+      for (let i = 1; i < len; i++) {
+        const nx = nextInChain(r, chain[chain.length - 1], kind, stock, local, mirror);
+        if (!nx) { ok = false; break; }
+        local.add(nx.key); chain.push(nx);
+      }
+      if (ok) return chain;
+    }
+    return null;
+  }
+
+  // ---- 저장용 직렬화 ----
+  const packPl = pl => pl.map(q => q.p + ':' + q.cells.map(c => c.join('.')).join(' ')).join('|');
+  const unpackPl = s => s.split('|').map(part => { const [p, cs] = part.split(':'); return { p, cells: cs.split(' ').map(c => c.split('.').map(Number)) }; });
+
+  return { PIECES, PIECE, LEVELS, rng, ORIENT, heights, rowsOf, cellsFromRows, parseRows, shapeKey, cellsOf, setOf,
+    makeProblem, makeChain, nextInChain, packPl, unpackPl, stockTotal, bbox, columnShape, connected, k3, topVisibility, badView };
+})();
+
+</script>
+<script>// ===== 그리기: 등각 그림, 높이표, 조각 아이콘, 인쇄용 시트(SVG, mm 단위) =====
+const Render = (() => {
+  const E = (typeof Engine !== 'undefined') ? Engine : require('./engine.js');
+  const C = Math.cos(Math.PI / 6);
+  const FONT = "'Noto Sans KR','NanumGothic','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const f2 = n => (Math.round(n * 100) / 100).toString();
+
+  const WOOD = { top: '#F7E4B8', left: '#E8CC93', right: '#CFAE70', line: '#5B4A2F' };
+  const PCOL = { A: '#E76F51', B: '#F4A261', C: '#E9C46A', D: '#2A9D8F', E: '#3D6FB6', F: '#8AB17D',
+    G: '#9B5DE5', H: '#F15BB5', I: '#00A8E0', J: '#17B897', K: '#C97B63', L: '#7D8590' };
+  const LEVEL_COL = { 1: '#2F7D5B', 2: '#2F6690', 3: '#B26B16', 4: '#B23A3A', 5: '#6A4C93' };
+  const LEVEL_BG = { 1: '#E7F3EC', 2: '#E5EEF6', 3: '#FBEEDC', 4: '#F8E3E3', 5: '#EEE8F5' };
+
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(f >= 1 ? v + (255 - v) * (f - 1) : v * f))));
+    return '#' + ch.map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+
+  const proj = (x, y, z) => [(x + y) * C, (x - y) * 0.5 - z];
+
+  // 정답 그림에서 조각마다 쓸 색: 서로 잘 구별되는 순서로
+  const DISTINCT = ['#2F6FD6', '#F28C28', '#2FA35B', '#D6453D', '#8E5BD0', '#E8C21E', '#1FA3A8', '#E266A6', '#8A5A34', '#9BC53D', '#2D3E73', '#7D8794'];
+
+  // cells: [[x,y,z],...]; colorOf(cell)-> base hex or null(나무색). flip: 반대쪽에서 본 모습
+  // ownerOf(cell)-> 조각 번호. 주면 조각 경계는 굵게, 같은 조각 안의 선은 가늘게 그린다
+  function isoParts(cells, colorOf, flip, ownerOf) {
+    let cs = cells.map(c => flip ? [-c[0], -c[1], c[2], c] : [c[0], c[1], c[2], c]);
+    const K = (x, y, z) => x + ',' + y + ',' + z;
+    const own = new Map(cs.map(c => [K(c[0], c[1], c[2]), ownerOf ? ownerOf(c[3]) : 0]));
+    const has = (x, y, z) => own.has(K(x, y, z));
+    cs.sort((a, b) => (a[0] - a[1] + a[2]) - (b[0] - b[1] + b[2]) || a[2] - b[2] || a[0] - b[0]);
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const polys = [];
+    const BACK = new Set(['0,0,-1', '0,1,0', '-1,0,0']);
+    // 면(법선 n)의 한 변(바깥쪽 e)이 어떤 모서리인지: 1=꺾이거나 끝나는 모서리(굵게), 0=같은 평면 안의 큐브 줄(가늘게)
+    // 정답 그림(ownerOf)에서는 다른 조각과 맞닿는 곳만 굵게
+    const edgeThick = (x, y, z, n, e) => {
+      const me = own.get(K(x, y, z));
+      const a = [x + n[0] + e[0], y + n[1] + e[1], z + n[2] + e[2]];
+      const b = [x + e[0], y + e[1], z + e[2]];
+      if (!ownerOf) return !(has(...b) && !has(...a));
+      if (has(...a)) return own.get(K(...a)) !== me;
+      if (has(...b)) return own.get(K(...b)) !== me;
+      return BACK.has(e.join(','));
+    };
+    let maxZ = 0; for (const c of cs) maxZ = Math.max(maxZ, c[2] + 1);
+    for (const [x, y, z, orig] of cs) {
+      const base = colorOf ? colorOf(orig) : null;
+      // 나무색 그림은 낮은 윗면일수록 조금 어둡게 해서 높낮이가 보이게
+      const col = base ? { top: shade(base, 1.3), left: base, right: shade(base, 0.74) }
+        : { top: shade(WOOD.top, 1 - 0.075 * (maxZ - z - 1)), left: WOOD.left, right: WOOD.right };
+      const faces = [];
+      if (!has(x, y, z + 1)) faces.push([col.top, [[x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + 1, z + 1], [x, y + 1, z + 1]], [0, 0, 1], [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]]]);
+      if (!has(x, y - 1, z)) faces.push([col.left, [[x, y, z], [x + 1, y, z], [x + 1, y, z + 1], [x, y, z + 1]], [0, -1, 0], [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0]]]);
+      if (!has(x + 1, y, z)) faces.push([col.right, [[x + 1, y, z], [x + 1, y + 1, z], [x + 1, y + 1, z + 1], [x + 1, y, z + 1]], [1, 0, 0], [[0, 0, -1], [0, 1, 0], [0, 0, 1], [0, -1, 0]]]);
+      for (const [fill, pts, n, es] of faces) {
+        const p = pts.map(q => proj(...q));
+        for (const [u, v] of p) { minX = Math.min(minX, u); maxX = Math.max(maxX, u); minY = Math.min(minY, v); maxY = Math.max(maxY, v); }
+        const thick = es.map(e => edgeThick(x, y, z, n, e));
+        polys.push([fill, p, thick]);
+      }
+    }
+    return { polys, minX, maxX, minY, maxY };
+  }
+
+  // 상자(x,y,w,h) 안에 맞춰 그리기. maxUnit: 큐브 한 변의 최대 길이
+  function iso(cells, box, opt = {}) {
+    if (!cells.length) return '';
+    const P = isoParts(cells, opt.colorOf, opt.flip, opt.ownerOf);
+    const w = P.maxX - P.minX, h = P.maxY - P.minY;
+    const s = Math.min(box.w / w, box.h / h, opt.maxUnit || 1e9);
+    const ox = box.x + (box.w - w * s) / 2 - P.minX * s, oy = box.y + (box.h - h * s) / 2 - P.minY * s;
+    const sw = opt.stroke || Math.max(0.12, s * 0.035);
+    const pt = ([u, v]) => f2(ox + u * s) + ',' + f2(oy + v * s);
+    const wood = !opt.colorOf;
+    let out = `<g stroke-linejoin="round" stroke-linecap="round">`;
+    for (const [fill, p, thick] of P.polys) {
+      out += `<polygon fill="${fill}" stroke="${wood ? '#B59A68' : shade(fill, 0.72)}" stroke-width="${f2(sw * (wood ? 0.55 : 0.5))}" points="${p.map(pt).join(' ')}"/>`;
+      let d = '';
+      for (let i = 0; i < 4; i++) if (thick[i]) d += `M${pt(p[i])}L${pt(p[(i + 1) % 4])}`;
+      if (d) out += `<path d="${d}" fill="none" stroke="${wood ? WOOD.line : '#2A2418'}" stroke-width="${f2(sw * (opt.ownerOf ? 1.7 : 1.45))}"/>`;
+    }
+    return out + '</g>';
+  }
+
+  function table(rows, box, opt = {}) {
+    const R = rows.length, Cn = Math.max(...rows.map(r => r.length));
+    const s = Math.min(box.w / Cn, box.h / R, opt.maxCell || 1e9);
+    const ox = box.x + (box.w - Cn * s) / 2, oy = box.y + (box.h - R * s) / 2;
+    let out = `<g font-family="${FONT}" font-weight="700" text-anchor="middle">`;
+    rows.forEach((r, ri) => r.forEach((h, ci) => {
+      if (!h) return;
+      const x = ox + ci * s, y = oy + ri * s;
+      out += `<rect x="${f2(x)}" y="${f2(y)}" width="${f2(s)}" height="${f2(s)}" fill="#FFFBF1" stroke="#A8916A" stroke-width="${f2(s * 0.045)}"/>`;
+      if (!opt.blank) out += `<text x="${f2(x + s / 2)}" y="${f2(y + s * 0.71)}" font-size="${f2(s * 0.58)}" fill="#2A2418">${h}</text>`;
+    }));
+    return out + '</g>';
+  }
+
+  // 조각 아이콘: 알아보기 쉬운 고정 방향
+  const ICON_CELLS = {
+    A: [[0,0,0],[1,0,0],[0,1,0],[0,0,1]], B: [[0,0,0],[1,0,0],[0,1,0],[1,1,0]], C: [[0,0,0],[1,0,0],[2,0,0],[1,1,0]],
+    D: [[0,0,0],[1,0,0],[1,1,0],[1,1,1]], E: [[0,0,0],[1,0,0],[2,0,0],[3,0,0]], F: [[1,0,0],[0,0,0],[0,1,0],[0,1,1]],
+    G: [[0,0,0],[1,0,0],[2,0,0]], H: [[0,0,0],[1,0,0],[2,0,0],[0,1,0]], I: [[0,0,0],[1,0,0]],
+    J: [[0,0,0],[1,0,0],[1,1,0],[2,1,0]], K: [[0,0,0],[1,0,0],[0,1,0]], L: [[0,0,0]],
+  };
+  function pieceIcon(pid, box, opt = {}) {
+    return iso(ICON_CELLS[pid], box, { maxUnit: opt.maxUnit || box.h / 2.2, colorOf: opt.color ? () => PCOL[pid] : null });
+  }
+
+  function countPieces(pl) {
+    const c = {};
+    for (const q of pl) c[q.p] = (c[q.p] || 0) + 1;
+    return E.PIECES.map(p => p.id).filter(id => c[id]).map(id => [id, c[id]]);
+  }
+
+  const CHAIN_TXT = { move: '조각 1개만 옮기면?', add: '조각 1개를 더하면?', remove: '조각 1개를 빼면?' };
+
+  // ---- 카드 (설계 좌표 100 x 125) ----
+  function card(prob, num, opt) {
+    const W = 100, H = 125, lv = prob.level;
+    const cells = E.cellsOf(prob.pl), rows = E.rowsOf(cells);
+    const pieces = countPieces(prob.pl);
+    let o = `<rect x="0.6" y="0.6" width="${W - 1.2}" height="${H - 1.2}" rx="3.5" fill="#fff" stroke="#C9C2B4" stroke-width="0.6"/>`;
+    o += `<text x="6" y="12" font-family="${FONT}" font-size="9.5" font-weight="800" fill="${LEVEL_COL[lv]}">${num}</text>`;
+    const nx = num >= 10 ? 19 : 14;
+    o += `<rect x="${nx}" y="5.2" width="17" height="7.6" rx="3.8" fill="${LEVEL_BG[lv]}"/>`;
+    o += `<text x="${nx + 8.5}" y="10.9" font-family="${FONT}" font-size="4.8" font-weight="700" text-anchor="middle" fill="${LEVEL_COL[lv]}">${lv}단계</text>`;
+    let dots = '';
+    for (let i = 1; i <= 5; i++) dots += `<circle cx="${nx + 21 + i * 3.4}" cy="9" r="1.2" fill="${i <= lv ? LEVEL_COL[lv] : '#E2DDD3'}"/>`;
+    o += dots;
+    o += `<text x="94" y="11" font-family="${FONT}" font-size="5" font-weight="700" text-anchor="end" fill="#4A4234">조각 ${prob.pl.length}개</text>`;
+    let top = 16;
+    if (prob.chain && prob.chainFrom) {
+      o += `<rect x="5" y="15" width="90" height="7.5" rx="2" fill="${LEVEL_BG[lv]}"/>`;
+      o += `<path d="M8 16.8 v2.6 h3.2 M10.2 17.8 l1.6 1.6 l-1.6 1.6" fill="none" stroke="${LEVEL_COL[lv]}" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"/><text x="13.6" y="20.4" font-family="${FONT}" font-size="4.4" font-weight="700" fill="${LEVEL_COL[lv]}">${prob.chainFrom}번 모양에서 ${CHAIN_TXT[prob.chain.kind]}</text>`;
+      top = 24;
+    }
+    // 아래쪽 줄들(조건·추가 칸)이 쓰는 높이
+    const extraLines = (opt.countBox ? 1 : 0) + (opt.nameLine ? 1 : 0);
+    const iconRows = pieces.length > 6 ? 2 : 1;
+    const condH = 6 + iconRows * 10.5;
+    const extraH = extraLines * 7;
+    const bottomY = H - 4 - condH - extraH;
+    const mode = opt.mode || 'both';
+    if (mode === 'table') {
+      o += `<text x="50" y="${top + 4}" font-family="${FONT}" font-size="4" text-anchor="middle" fill="#7A705F">위에서 본 높이표만 보고 쌓아 보세요</text>`;
+      o += table(rows, { x: 12, y: top + 7, w: 76, h: bottomY - top - 9 }, { maxCell: 13 });
+    } else {
+      const picH = mode === 'pic' ? bottomY - top - 2 : (bottomY - top) * 0.64;
+      o += `<rect x="5" y="${top}" width="90" height="${f2(picH)}" rx="2" fill="${LEVEL_BG[lv]}" opacity="0.55"/>`;
+      o += iso(cells, { x: 9, y: top + 3, w: 82, h: picH - 6 }, { maxUnit: 9 });
+      if (mode === 'both') {
+        const y2 = top + picH + 2, h2 = bottomY - y2 - 1;
+        if (opt.opposite !== false) {
+          o += `<text x="6" y="${f2(y2 + 3.4)}" font-family="${FONT}" font-size="3.4" fill="#8A806E">반대쪽에서 본 모습</text>`;
+          o += iso(cells, { x: 6, y: y2 + 5, w: 38, h: h2 - 5 }, { flip: true, maxUnit: 5.5 });
+        }
+        o += `<text x="94" y="${f2(y2 + 3.4)}" font-family="${FONT}" font-size="3.4" text-anchor="end" fill="#8A806E">위에서 본 높이</text>`;
+        o += table(rows, { x: 50, y: y2 + 5, w: 44, h: h2 - 5 }, { maxCell: 7.5 });
+      }
+    }
+    // 조건: 쓸 조각
+    let y = bottomY + 1;
+    o += `<line x1="5" y1="${f2(y)}" x2="95" y2="${f2(y)}" stroke="#E4DDD0" stroke-width="0.4"/>`;
+    o += `<text x="6" y="${f2(y + 5)}" font-family="${FONT}" font-size="3.8" font-weight="700" fill="#4A4234">쓸 조각</text>`;
+    const perRow = Math.min(6, Math.ceil(pieces.length / iconRows));
+    const cw = 88 / perRow;
+    pieces.forEach(([pid, n], i) => {
+      const r = Math.floor(i / perRow), c = i % perRow;
+      const bx = 6 + c * cw, by = y + 6.5 + r * 10.5;
+      o += pieceIcon(pid, { x: bx, y: by, w: cw * 0.5, h: 9 }, { maxUnit: 3.4 });
+      o += `<text x="${f2(bx + cw * 0.56)}" y="${f2(by + 6.6)}" font-family="${FONT}" font-size="5.2" font-weight="800" fill="#2A2418">${pid}${n > 1 ? `<tspan font-size="3.8" font-weight="700"> ×${n}</tspan>` : ''}</text>`;
+    });
+    y = bottomY + condH;
+    if (opt.countBox) {
+      o += `<text x="6" y="${f2(y + 4.8)}" font-family="${FONT}" font-size="4" fill="#4A4234">큐브는 모두 몇 개일까요?</text><rect x="56" y="${f2(y)}" width="14" height="6.2" rx="1" fill="#fff" stroke="#A8916A" stroke-width="0.4"/><text x="72" y="${f2(y + 4.8)}" font-family="${FONT}" font-size="4" fill="#4A4234">개</text>`;
+      y += 7;
+    }
+    if (opt.nameLine) {
+      o += `<text x="6" y="${f2(y + 4.8)}" font-family="${FONT}" font-size="4" fill="#4A4234">이름 지어 주기:</text><line x1="36" y1="${f2(y + 5.4)}" x2="94" y2="${f2(y + 5.4)}" stroke="#A8916A" stroke-width="0.4"/>`;
+    }
+    return { svg: o, W, H };
+  }
+
+  // 종이 크기 (mm)
+  const PAPER = { a3l: [420, 297], a4l: [297, 210], a4p: [210, 297] };
+
+  function gridFor(n, aw, ah, cardAspect) {
+    let best = null;
+    for (let cols = 1; cols <= Math.min(n, 10); cols++) {
+      const rows = Math.ceil(n / cols);
+      const cw = aw / cols, ch = ah / rows;
+      const s = Math.min(cw / cardAspect, ch); // 카드 높이
+      const empty = cols * rows - n;
+      const sc = s * (1 - empty * 0.03);
+      if (!best || sc > best.sc) best = { cols, rows, sc };
+    }
+    return best;
+  }
+
+  // 시트에 나온 문제에 맞춘 놀이 방법 문장
+  function rulesFor(problems, opt) {
+    const mode = opt.mode || 'both';
+    const out = [];
+    if (mode === 'table') out.push('표의 숫자는 위에서 본 칸마다 쌓인 큐브 수예요. 숫자만 보고 쌓아요.');
+    else {
+      out.push('큰 그림을 보고 똑같이 쌓아요. 안 보이는 뒤쪽은 반대쪽 그림에 있어요.');
+      if (mode === 'both') out.push('다 쌓으면 위에서 본 높이표와 칸마다 높이가 맞는지 세어 봐요.');
+    }
+    out.push('"쓸 조각"에 그려진 조각만, 적힌 개수만큼 모두 써요.');
+    const kinds = new Set(problems.filter(p => p.chain && p.chainFrom).map(p => p.chain.kind));
+    if (kinds.has('move')) out.push('"조각 1개만 옮기면?": 앞 번호 모양을 부수지 말고, 조각 하나만 들어 다른 자리에 놓아요.');
+    if (kinds.has('add')) out.push('"조각 1개를 더하면?": 앞 번호 모양 그대로 두고, 조각 하나만 더 붙여요.');
+    if (kinds.has('remove')) out.push('"조각 1개를 빼면?": 앞 번호 모양에서 조각 하나만 빼요. 어느 조각일지 먼저 맞혀 봐요.');
+    if (opt.countBox) out.push('쌓기 전에 큐브 수를 세어 칸에 적고, 다 쌓은 뒤 맞았는지 확인해요.');
+    if (opt.nameLine) out.push('다 만든 모양이 무엇을 닮았는지 이름을 지어 줘요.');
+    return out;
+  }
+
+  // 시트 한 장 SVG. problems: [{...prob, num}], opt: {paper, title, subtitle, ...카드 옵션}
+  function sheet(problems, opt) {
+    const [PW, PH] = PAPER[opt.paper || 'a3l'];
+    const M = 9;
+    let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}mm" height="${PH}mm" viewBox="0 0 ${PW} ${PH}">`;
+    o += `<rect width="${PW}" height="${PH}" fill="#fff"/>`;
+    const small = PW < 300;
+    const tSize = small ? 7 : 9;
+    o += `<text x="${M}" y="${M + tSize}" font-family="${FONT}" font-size="${tSize}" font-weight="800" fill="#2A2418">${esc(opt.title || '나무 블록 입체 퍼즐')}</text>`;
+    o += `<text x="${M}" y="${M + tSize + 6}" font-family="${FONT}" font-size="${small ? 3.4 : 3.9}" fill="#6B6354">${esc(opt.subtitle || '그림과 높이표를 보고 쌓아 보세요. 놀이 방법은 맨 아래에 있어요.')}</text>`;
+    // 조각 범례 (알파벳 ↔ 모양)
+    const portrait = PW < PH;
+    const legendW = portrait ? Math.min(132, PW - 2 * M) : (small ? 120 : 160), lw = legendW / 12;
+    const lx = portrait ? M : PW - M - legendW, ly = portrait ? M + tSize + 9 : M - 1;
+    E.PIECES.forEach((p, i) => {
+      o += pieceIcon(p.id, { x: lx + i * lw + 0.5, y: ly, w: lw - 1, h: lw * 0.85 }, { maxUnit: lw * 0.32 });
+      o += `<text x="${f2(lx + i * lw + lw / 2)}" y="${f2(ly + lw * 0.85 + 4.2)}" font-family="${FONT}" font-size="${small ? 3.2 : 3.8}" font-weight="800" text-anchor="middle" fill="#2A2418">${p.id}</text>`;
+    });
+    // 놀이 방법 (시트에 나온 놀이만)
+    const rules = opt.rules === false ? [] : rulesFor(problems, opt);
+    const rCols = small ? 1 : 2, rSize = small ? 3.1 : 3.5, rLine = rSize * 1.55;
+    const rRows = Math.ceil(rules.length / rCols);
+    const rulesH = rules.length ? 7 + rRows * rLine + 4.5 : 0;
+    const top = M + tSize + 10 + (portrait ? lw * 0.85 + 7 : 0), bottom = PH - M - 5 - rulesH;
+    const aw = PW - 2 * M, ah = bottom - top;
+    const g = gridFor(problems.length, aw, ah, 100 / 125);
+    const gap = 3;
+    const cw = (aw - gap * (g.cols - 1)) / g.cols, ch = (ah - gap * (g.rows - 1)) / g.rows;
+    problems.forEach((p, i) => {
+      const c = i % g.cols, r = Math.floor(i / g.cols);
+      const cd = card(p, p.num, opt);
+      o += `<svg x="${f2(M + c * (cw + gap))}" y="${f2(top + r * (ch + gap))}" width="${f2(cw)}" height="${f2(ch)}" viewBox="0 0 ${cd.W} ${cd.H}" preserveAspectRatio="xMidYMid meet">${cd.svg}</svg>`;
+    });
+    if (rules.length) {
+      const ry = bottom + 3, rw = PW - 2 * M;
+      o += `<rect x="${M}" y="${f2(ry)}" width="${f2(rw)}" height="${f2(rulesH - 3)}" rx="2.5" fill="#FBF6EC" stroke="#E4D8C2" stroke-width="0.4"/>`;
+      o += `<text x="${M + 4}" y="${f2(ry + 5.6)}" font-family="${FONT}" font-size="${rSize + 0.4}" font-weight="800" fill="#2A2418">놀이 방법</text>`;
+      const colW = (rw - 8) / rCols;
+      rules.forEach((t, i) => {
+        const c = Math.floor(i / rRows), r = i % rRows;
+        const tx = M + 4 + c * colW, ty = ry + 7 + (r + 1) * rLine - 0.6;
+        o += `<text x="${f2(tx)}" y="${f2(ty)}" font-family="${FONT}" font-size="${rSize}" fill="#3E3628"><tspan font-weight="800">${i + 1}.</tspan> ${esc(t)}</text>`;
+      });
+    }
+    o += `<text x="${M}" y="${PH - M + 1}" font-family="${FONT}" font-size="3.2" fill="#8A806E">${esc(opt.footer || '')}</text>`;
+    o += `<text x="${PW - M}" y="${PH - M + 1}" font-family="${FONT}" font-size="3.2" text-anchor="end" fill="#8A806E">조각을 어디에 놓는지는 앱의 정답 보기에서 확인해요</text>`;
+    return o + '</svg>';
+  }
+
+  // 앱 화면용 정답 그림 (조각별 색)
+  function answerColors(prob) { return prob.pl.map((_, i) => DISTINCT[i % DISTINCT.length]); }
+  function answerSVG(prob, w, h, flip) {
+    const owner = new Map();
+    prob.pl.forEach((q, i) => q.cells.forEach(c => owner.set(c.join(','), i)));
+    const cols = answerColors(prob);
+    let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%">`;
+    o += iso(E.cellsOf(prob.pl), { x: 4, y: 4, w: w - 8, h: h - 8 }, { colorOf: c => cols[owner.get(c.join(','))], ownerOf: c => owner.get(c.join(',')), flip, maxUnit: 26, stroke: 0.9 });
+    return o + '</svg>';
+  }
+
+  function legendChip(pid, size = 34, color) {
+    const col = color || PCOL[pid];
+    return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${iso(ICON_CELLS[pid], { x: 2, y: 2, w: size - 4, h: size - 4 }, { colorOf: () => col, maxUnit: size / 3.2, stroke: 0.7 })}</svg>`;
+  }
+
+  return { iso, table, pieceIcon, card, sheet, rulesFor, answerSVG, answerColors, legendChip, PCOL, LEVEL_COL, LEVEL_BG, PAPER, esc, countPieces, CHAIN_TXT };
+})();
+
+</script>
+<script>(() => {
+  'use strict';
+  const E = Engine, R = Render;
+  const $ = s => document.querySelector(s);
+  const IDS = E.PIECES.map(p => p.id);
+  const LS = 'blockpuzzle.v1.';
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(LS + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch (e) { /* 저장 못 해도 진행 */ } };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  const DEF = {
+    counts: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, chainKind: 'move', chainLevel: 2, chainLen: 3, chainCount: 1,
+    paper: 'a3l', mode: 'both', countBox: false, nameLine: false, title: '나무 블록 입체 퍼즐',
+    stock: Object.fromEntries(IDS.map(i => [i, 1])), mirror: true, preset: 'mix',
+  };
+  const PRESETS = {
+    easy: { counts: { 1: 3, 2: 3, 3: 0, 4: 0, 5: 0 }, chainKind: 'move', chainLevel: 1, chainLen: 3, chainCount: 1 },
+    mix: { counts: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 }, chainKind: 'move', chainLevel: 2, chainLen: 3, chainCount: 1 },
+    hard: { counts: { 1: 0, 2: 0, 3: 2, 4: 2, 5: 1 }, chainKind: 'move', chainLevel: 3, chainLen: 3, chainCount: 1 },
+  };
+  const S = Object.assign({}, DEF, lsGet('settings', {}));
+  S.counts = Object.assign({}, DEF.counts, S.counts);
+  S.stock = Object.assign({}, DEF.stock, S.stock);
+  const saveSettings = () => lsSet('settings', S);
+
+  let sheet = null;      // { id, date, title, seed, probs:[{level,pl,chain,chainFrom,num,key}], saved }
+  let saved = [];        // 기록에 저장한 시트들
+  let db = null, uid = null, desktop = null, downloads = null;
+  let busy = false;
+  let printHint = '';
+
+  // ---------- 모양 열쇠와 기록 ----------
+  const IN_CLAUDE = !!(window.claude && window.claude.use);
+  const EX_KEYS = () => new Set(EXISTING50.map(o => E.shapeKey(E.cellsFromRows(E.parseRows(o.rows)), S.mirror)));
+  const keyOf = p => E.shapeKey(E.cellsOf(p.pl), S.mirror);
+  function usedKeys(exceptSheet) {
+    const u = new Set(); // 처음 만든 50문제는 안 썼다고 해서 기록에 넣지 않아요
+    saved.forEach(s => { if (!exceptSheet || s.id !== exceptSheet.id) s.probs.forEach(p => u.add(keyOf(p))); });
+    return u;
+  }
+
+  // ---------- 화면 조각들 ----------
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3200); }
+
+  function stepper(host, get, set, min, max) {
+    host.textContent = '';
+    const minus = document.createElement('button'), val = document.createElement('span'), plus = document.createElement('button');
+    minus.textContent = '−'; plus.textContent = '+';
+    minus.setAttribute('aria-label', '줄이기'); plus.setAttribute('aria-label', '늘리기');
+    const paint = () => { val.textContent = get(); minus.disabled = get() <= min; plus.disabled = get() >= max; };
+    minus.onclick = () => { set(Math.max(min, get() - 1)); paint(); saveSettings(); };
+    plus.onclick = () => { set(Math.min(max, get() + 1)); paint(); saveSettings(); };
+    host._paint = paint;
+    host.append(minus, val, plus); paint();
+  }
+
+  let custom = () => {};
+  function buildControls() {
+    const lv = $('#levels');
+    for (let l = 1; l <= 5; l++) {
+      const row = document.createElement('div'); row.className = 'row';
+      const lab = document.createElement('span'); lab.className = 'lv';
+      const dot = document.createElement('i'); dot.style.background = R.LEVEL_COL[l];
+      lab.append(dot, document.createTextNode(l + '단계'));
+      const st = document.createElement('span'); st.className = 'step';
+      row.append(lab, st); lv.append(row);
+      stepper(st, () => S.counts[l], v => { S.counts[l] = v; custom(); }, 0, 8);
+    }
+    stepper(document.querySelector('[data-k=chainLen]'), () => S.chainLen, v => { S.chainLen = v; custom(); }, 2, 5);
+    stepper(document.querySelector('[data-k=chainCount]'), () => S.chainCount, v => { S.chainCount = v; custom(); }, 1, 3);
+    $('#chainKind').value = S.chainKind; $('#chainLevel').value = String(S.chainLevel);
+    $('#chainKind').onchange = e => { S.chainKind = e.target.value; custom(); saveSettings(); };
+    $('#chainLevel').onchange = e => { S.chainLevel = +e.target.value; custom(); saveSettings(); };
+    const paintPreset = () => $('#preset').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.preset)));
+    custom = () => { S.preset = 'custom'; paintPreset(); };
+    $('#preset').querySelectorAll('button').forEach(b => b.onclick = () => {
+      const pr = PRESETS[b.dataset.v];
+      S.preset = b.dataset.v; Object.assign(S, JSON.parse(JSON.stringify(pr)));
+      saveSettings(); paintPreset();
+      document.querySelectorAll('#levels .step, [data-k]').forEach(h => h._paint && h._paint());
+      $('#chainKind').value = S.chainKind; $('#chainLevel').value = String(S.chainLevel);
+      generate();
+    });
+    paintPreset();
+
+    $('#title').value = S.title;
+    $('#title').oninput = e => { S.title = e.target.value; saveSettings(); if (sheet) { sheet.title = S.title; renderPages(); } };
+    const seg = (id, key) => {
+      const host = $(id);
+      const paint = () => host.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S[key])));
+      host.querySelectorAll('button').forEach(b => b.onclick = () => { S[key] = b.dataset.v; paint(); saveSettings(); renderPages(); });
+      paint();
+    };
+    seg('#paper', 'paper'); seg('#mode', 'mode');
+    for (const k of ['countBox', 'nameLine']) {
+      $('#' + k).checked = S[k];
+      $('#' + k).onchange = e => { S[k] = e.target.checked; saveSettings(); renderPages(); };
+    }
+    const pcs = $('#pieces');
+    E.PIECES.forEach(p => {
+      const d = document.createElement('div'); d.className = 'pc';
+      d.innerHTML = R.legendChip(p.id, 30);
+      const b = document.createElement('b'); b.textContent = p.id;
+      const st = document.createElement('span'); st.className = 'step';
+      d.append(b, st); pcs.append(d);
+      stepper(st, () => S.stock[p.id], v => { S.stock[p.id] = v; }, 0, 5);
+    });
+    $('#mirror').checked = S.mirror;
+    $('#mirror').onchange = e => { S.mirror = e.target.checked; saveSettings(); renderHist(); };
+
+    $('#unuse').onclick = () => {
+      const b = $('#unuse');
+      if (!sheet || !sheet.saved) return;
+      if (b.dataset.armed) { removeSaved(sheet.id); return; }
+      b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 빼요';
+      setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = '안 썼어요, 기록에서 빼기'; } }, 3000);
+    };
+    $('#gen').onclick = generate;
+    $('#print').onclick = printSheet;
+    $('#saveOnly').onclick = () => saveSheet(true);
+    $('#dl').onclick = downloadSheet;
+    $('#ansToggle').onclick = () => {
+      const a = $('#answers'), open = a.hidden;
+      a.hidden = !open; $('#ansToggle').setAttribute('aria-expanded', String(open));
+      $('#ansToggle').textContent = open ? '정답 숨기기' : '정답 보기';
+      if (open) renderAnswers();
+    };
+  }
+
+  // ---------- 문제 만들기 ----------
+  function plan() {
+    const out = [];
+    for (let l = 1; l <= 5; l++) for (let i = 0; i < S.counts[l]; i++) out.push({ level: l });
+    if (S.chainKind !== 'none') for (let c = 0; c < S.chainCount; c++) out.push({ chain: true, level: S.chainLevel, kind: S.chainKind, len: S.chainLen });
+    return out;
+  }
+
+  async function makeChainAsync(r, level, kind, len, used, onStep) {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const list = [];
+      let first = E.makeProblem(r, level, S.stock, used, S.mirror);
+      if (!first) return null;
+      if (kind === 'remove' && first.pl.length < len + 1) { // 뺄 조각이 모자라면 큰 모양으로 다시
+        first = E.makeProblem(r, Math.min(5, level + 1), S.stock, used, S.mirror) || first;
+        first.level = level;
+      }
+      list.push(first);
+      const local = new Set(used); local.add(first.key);
+      let ok = true;
+      while (list.length < len) {
+        await sleep(0);
+        const nx = E.nextInChain(r, list[list.length - 1], kind, S.stock, local, S.mirror);
+        if (!nx) { ok = false; break; }
+        list.push(nx); local.add(nx.key);
+      }
+      onStep && onStep();
+      if (ok) return list;
+    }
+    return null;
+  }
+
+  async function generate() {
+    if (busy) return;
+    const items = plan();
+    if (!items.length) { toast('문제 수를 1개 이상으로 정해 주세요'); return; }
+    if (E.stockTotal ? E.stockTotal(S.stock) === 0 : false) { toast('가진 조각이 하나도 없어요'); return; }
+    busy = true; document.body.classList.add('busy-gen');
+    $('#gen').disabled = true;
+    const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+    const r = E.rng(seed);
+    const used = usedKeys(null);
+    const probs = [];
+    let made = 0, fails = 0;
+    const total = items.reduce((a, it) => a + (it.chain ? it.len : 1), 0);
+    for (const it of items) {
+      renderSaveState(`문제를 만드는 중이에요 (${made}/${total})`);
+      await sleep(10);
+      if (it.chain) {
+        const ch = await makeChainAsync(r, it.level, it.kind, it.len, used);
+        if (!ch) { fails += it.len; continue; }
+        ch.forEach((p, i) => { used.add(p.key); probs.push(p); if (i === 0) delete p.chain; });
+        made += it.len;
+      } else {
+        const p = E.makeProblem(r, it.level, S.stock, used, S.mirror);
+        if (!p) { fails++; continue; }
+        used.add(p.key); probs.push(p); made++;
+      }
+    }
+    number(probs);
+    sheet = { id: 's' + seed.toString(36) + Date.now().toString(36), date: new Date().toISOString(), title: S.title, seed, probs, saved: false };
+    busy = false; $('#gen').disabled = false; document.body.classList.remove('busy-gen');
+    renderAll();
+    if (fails) toast(`${fails}개는 가진 조각으로 새 모양을 못 찾았어요. 조각 수를 늘리거나 단계를 바꿔 보세요.`);
+  }
+
+  function number(probs) {
+    probs.forEach((p, i) => { p.num = i + 1; });
+    probs.forEach((p, i) => { p.chainFrom = p.chain && i > 0 ? probs[i - 1].num : null; if (!p.chainFrom) delete p.chain; });
+  }
+
+  async function reroll(idx) {
+    if (busy || !sheet) return;
+    busy = true;
+    const p = sheet.probs[idx];
+    const r = E.rng((Date.now() ^ (idx * 7919)) >>> 0);
+    const used = usedKeys(sheet);
+    sheet.probs.forEach((q, i) => { if (i !== idx) used.add(q.key); });
+    used.add(p.key);
+    let np = null;
+    if (p.chain) {
+      const prev = sheet.probs[idx - 1];
+      for (let t = 0; t < 8 && !np; t++) np = E.nextInChain(r, prev, p.chain.kind, S.stock, used, S.mirror);
+      // 뒤에 이어진 연결 문제는 새 모양에서 다시 잇는다
+      if (np) {
+        sheet.probs[idx] = np;
+        let j = idx + 1;
+        while (j < sheet.probs.length && sheet.probs[j].chain) {
+          used.add(sheet.probs[j - 1].key);
+          const nx = E.nextInChain(r, sheet.probs[j - 1], sheet.probs[j].chain.kind, S.stock, used, S.mirror);
+          if (!nx) { sheet.probs.splice(j, 1); continue; }
+          sheet.probs[j] = nx; j++;
+        }
+      }
+    } else {
+      np = E.makeProblem(r, p.level, S.stock, used, S.mirror);
+      if (np) {
+        sheet.probs[idx] = np;
+        let j = idx + 1;
+        while (j < sheet.probs.length && sheet.probs[j].chain) {
+          used.add(sheet.probs[j - 1].key);
+          const nx = E.nextInChain(r, sheet.probs[j - 1], sheet.probs[j].chain.kind, S.stock, used, S.mirror);
+          if (!nx) { sheet.probs.splice(j, 1); continue; }
+          sheet.probs[j] = nx; j++;
+        }
+      }
+    }
+    busy = false;
+    if (!np) { toast('다른 모양을 찾지 못했어요'); return; }
+    number(sheet.probs);
+    sheet.saved = false;
+    renderAll();
+    toast(`${p.num}번을 새로 뽑았어요`);
+  }
+
+  // ---------- 그리기 ----------
+  const PER_PAGE = { a3l: 10, a4l: 4, a4p: 4 };
+  function pagesOf() {
+    if (!sheet) return [];
+    const per = PER_PAGE[S.paper], pages = [];
+    for (let i = 0; i < sheet.probs.length; i += per) pages.push(sheet.probs.slice(i, i + per));
+    return pages;
+  }
+  function sheetOpt(pi, n) {
+    const d = new Date(sheet.date);
+    const ds = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+    return { paper: S.paper, mode: S.mode, countBox: S.countBox, nameLine: S.nameLine, title: sheet.title || S.title,
+      footer: n > 1 ? `${ds} · ${pi + 1}/${n}쪽` : ds };
+  }
+  function pageSVGs() {
+    const pages = pagesOf();
+    return pages.map((pg, i) => R.sheet(pg, sheetOpt(i, pages.length)));
+  }
+  function renderPages() {
+    const host = $('#pages');
+    const [w, h] = R.PAPER[S.paper];
+    $('#pagesize').textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
+    if (!sheet) { host.innerHTML = '<p class="hint" style="padding:30px;text-align:center">왼쪽에서 문제 수를 정하고 "새로 뽑기"를 눌러 주세요.</p>'; return; }
+    host.innerHTML = pageSVGs().map(s => `<div class="page" style="aspect-ratio:${w}/${h}">${s}</div>`).join('');
+  }
+  const PNAME = Object.fromEntries(E.PIECES.map(p => [p.id, p.name]));
+  function renderAnswers() {
+    const host = $('#answers');
+    if (host.hidden || !sheet) return;
+    host.innerHTML = '';
+    sheet.probs.forEach((p, i) => {
+      const c = document.createElement('div'); c.className = 'acard';
+      const h = document.createElement('h3');
+      h.innerHTML = `<span>${p.num}번</span><small>${p.level}단계 · 조각 ${p.pl.length}개 · 큐브 ${E.cellsOf(p.pl).length}개</small>`;
+      c.append(h);
+      if (p.chain) {
+        const n = document.createElement('p'); n.className = 'note';
+        const verb = { move: '옮겼어요', add: '더했어요', remove: '뺐어요' }[p.chain.kind];
+        n.textContent = `${p.chainFrom}번 모양에서 ${p.chain.piece} 조각(${PNAME[p.chain.piece]} 모양)을 ${verb}.`;
+        c.append(n);
+      }
+      const v = document.createElement('div'); v.className = 'views';
+      v.innerHTML = `<div>${R.answerSVG(p, 160, 150, false)}앞</div><div>${R.answerSVG(p, 160, 150, true)}반대쪽</div>`;
+      c.append(v);
+      const chips = document.createElement('div'); chips.className = 'chips';
+      const cols = R.answerColors(p);
+      p.pl.forEach((q, k) => { const s = document.createElement('span'); s.className = 'chip'; s.innerHTML = R.legendChip(q.p, 28, cols[k]) + q.p; s.title = PNAME[q.p]; chips.append(s); });
+      c.append(chips);
+      const b = document.createElement('button'); b.textContent = '이 문제만 다시 뽑기';
+      b.onclick = () => reroll(i);
+      c.append(b);
+      host.append(c);
+    });
+  }
+  function renderSaveState(text) {
+    const el = $('#lead');
+    if (text) { el.textContent = text; return; }
+    if (!sheet) { el.textContent = ''; return; }
+    const lv = [...new Set(sheet.probs.map(p => p.level))].sort();
+    const chains = sheet.probs.filter(p => p.chain).length;
+    const [w] = R.PAPER[S.paper];
+    const pages = pagesOf().length;
+    const paper = { a3l: 'A3 가로', a4l: 'A4 가로', a4p: 'A4 세로' }[S.paper];
+    el.textContent = `${sheet.probs.length}문제 (${lv[0]}~${lv[lv.length - 1]}단계${chains ? ', 이어지는 문제 포함' : ''}) · ${paper} ${pages}장 · ` +
+      (sheet.saved ? '인쇄했거나 저장한 시트예요' : '마음에 들면 인쇄를 누르세요. 인쇄하면 같은 모양은 다시 안 나와요') + printHint;
+    lsSet('current', packSheet(sheet)); lsSet('currentSaved', !!sheet.saved);
+    const un = $('#unuse'); un.hidden = !sheet.saved; delete un.dataset.armed; un.textContent = '안 썼어요, 기록에서 빼기';
+  }
+  function renderHist() {
+    const host = $('#hist'); host.innerHTML = '';
+    const total = saved.reduce((a, s) => a + s.probs.length, 0);
+    $('#histInfo').textContent = `기록에 있는 모양 ${total}개는 다시 나오지 않아요.` + (db ? ' 함께 쓰는 사람의 기록도 같이 봐요.' : ' (이 기기에만 저장돼요)');
+    if (!saved.length) { const e = document.createElement('div'); e.className = 'hi'; e.innerHTML = '<span>아직 인쇄한 시트가 없어요</span>'; host.append(e); }
+    saved.slice().sort((a, b) => b.date.localeCompare(a.date)).forEach(s => {
+      const d = new Date(s.date);
+      const row = document.createElement('div'); row.className = 'hi';
+      const t = document.createElement('span');
+      t.textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 · ${s.probs.length}문제`;
+      const open = document.createElement('button'); open.textContent = '열기';
+      open.onclick = () => { sheet = JSON.parse(JSON.stringify(s)); sheet.saved = true; renderAll(); scrollTo({ top: 0, behavior: 'smooth' }); toast('지난 시트를 열었어요'); };
+      const del = document.createElement('button'); del.textContent = '기록에서 빼기';
+      del.onclick = () => {
+        if (del.dataset.armed) { removeSaved(s.id); return; }
+        del.dataset.armed = '1'; del.textContent = '한 번 더 누르면 빼요';
+        setTimeout(() => { delete del.dataset.armed; del.textContent = '기록에서 빼기'; }, 3000);
+      };
+      row.append(t, open, del); host.append(row);
+    });
+  }
+  function renderAll() { renderPages(); renderAnswers(); renderSaveState(); renderHist(); }
+
+  // ---------- 저장 ----------
+  const packSheet = s => ({ id: s.id, date: s.date, title: s.title, seed: s.seed,
+    probs: s.probs.map(p => ({ level: p.level, num: p.num, pl: E.packPl(p.pl), chain: p.chain || null, chainFrom: p.chainFrom || null })) });
+  const unpackSheet = o => ({ id: o.id, date: o.date, title: o.title, seed: o.seed,
+    probs: o.probs.map(p => { const q = { level: p.level, num: p.num, pl: E.unpackPl(p.pl) }; if (p.chain) { q.chain = p.chain; q.chainFrom = p.chainFrom; } q.key = E.shapeKey(E.cellsOf(q.pl), S.mirror); return q; }) });
+
+  // 기록은 함께 쓰는 "sheets" 모음에 둔다. 예전에 개인 칸(data/users/<id>)에 저장한 것도 읽어서 합친다.
+  const SHARED = 'sheets';
+  const parseDocs = snap => snap ? snap.docs.filter(d => d.exists).map(d => { try { return unpackSheet(JSON.parse(d.data().json)); } catch (e) { return null; } }).filter(Boolean) : [];
+  async function loadSaved() {
+    const local = lsGet('sheets', []).map(unpackSheet);
+    saved = local;
+    renderHist();
+    if (!db) return;
+    const timed = q => Promise.race([q.get().catch(() => null), sleep(10000).then(() => null)]);
+    const [sh, mine] = await Promise.all([timed(db.collection(SHARED)), uid ? timed(db.collection('data/users/' + uid)) : null]);
+    if (!sh && !mine) return;
+    const all = parseDocs(sh).concat(parseDocs(mine));
+    const byId = new Map();
+    all.concat(local).forEach(x => { if (!byId.has(x.id)) byId.set(x.id, x); });
+    saved = [...byId.values()];
+    renderHist();
+    if (sheet && !sheet.saved && saved.some(x => x.id === sheet.id)) { sheet.saved = true; renderSaveState(); }
+    // 다른 사람이 인쇄한 시트도 바로 반영 (한 번만 구독)
+    if (!loadSaved.sub) loadSaved.sub = db.collection(SHARED).onSnapshot(snap => {
+      if (snap.metadata.fromCache) return;
+      const ids = new Set(saved.map(x => x.id));
+      const docs = parseDocs(snap);
+      const live = new Set(docs.map(x => x.id));
+      const before = saved.length;
+      // 다른 사람이 기록에서 뺀 시트는 여기서도 뺀다 (함께 쓰는 기록에 있던 것만)
+      saved = saved.filter(x => !x.shared || live.has(x.id));
+      const add = docs.filter(x => !ids.has(x.id)).map(x => (x.shared = true, x));
+      saved.forEach(x => { if (live.has(x.id)) x.shared = true; });
+      saved = saved.concat(add);
+      if (add.length || saved.length !== before) {
+        lsSet('sheets', saved.map(packSheet));
+        if (sheet && sheet.saved && !saved.some(x => x.id === sheet.id)) sheet.saved = false;
+        renderHist(); renderSaveState();
+      }
+    }, () => {});
+  }
+  async function saveSheet(announce) {
+    if (!sheet || !sheet.probs.length) { toast('먼저 문제를 뽑아 주세요'); return false; }
+    if (sheet.saved) { if (announce) toast('이미 기록에 있어요'); return true; }
+    sheet.title = S.title;
+    const packed = packSheet(sheet);
+    saved = saved.filter(x => x.id !== sheet.id).concat([JSON.parse(JSON.stringify(sheet))]);
+    lsSet('sheets', saved.map(packSheet));
+    let where = '이 기기에만';
+    if (db) {
+      try { await db.collection(SHARED).doc(sheet.id).set({ json: JSON.stringify(packed), t: Date.now() }); where = '함께 쓰는 기록에'; }
+      catch (e) { where = '이 기기에만'; }
+    }
+    sheet.saved = true;
+    renderSaveState(); renderHist();
+    if (announce) toast(`${where} 저장했어요`);
+    return true;
+  }
+  async function removeSaved(id) {
+    saved = saved.filter(x => x.id !== id);
+    lsSet('sheets', saved.map(packSheet));
+    if (db) {
+      try { await db.collection(SHARED).doc(id).delete(); } catch (e) { /* 다음에 */ }
+      if (uid) { try { await db.collection('data/users/' + uid).doc(id).delete(); } catch (e) { /* 다음에 */ } }
+    }
+    if (sheet && sheet.id === id) sheet.saved = false;
+    renderHist(); renderSaveState();
+    toast('기록에서 뺐어요. 그 모양들은 다음에 다시 나올 수 있어요');
+  }
+
+  // ---------- 인쇄 ----------
+  function standaloneHTML() {
+    const [w, h] = R.PAPER[S.paper];
+    const pages = pageSVGs().map(s => `<div class="p">${s}</div>`).join('');
+    return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${R.esc(sheet.title || '블럭 퍼즐')}</title>` +
+      `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">` +
+      `<style>@page{size:${w}mm ${h}mm;margin:0}html,body{margin:0;background:#fff}.p{width:${w}mm;height:${h}mm;break-after:page;overflow:hidden}.p:last-child{break-after:auto}.p svg{display:block;width:${w}mm;height:${h}mm}</style></head>` +
+      `<body>${pages}<script>(document.fonts?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){window.print()},400)})<\/script></body></html>`;
+  }
+  async function downloadSheet() {
+    if (!sheet) { toast('먼저 문제를 뽑아 주세요'); return; }
+    const d = new Date(sheet.date);
+    const name = `블럭퍼즐-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.html`;
+    if (!downloads) {
+      if (IN_CLAUDE) { toast('여기서는 파일로 저장할 수 없어요. 맥 앱으로 설치하면 바로 인쇄돼요'); return; }
+      // 보통 브라우저: 파일로 내려받기
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([standaloneHTML()], { type: 'text/html' }));
+      a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('파일을 내려받았어요. 열면 인쇄 창이 떠요'); return true;
+    }
+    try { await downloads.save({ filename: name, data: standaloneHTML() }); toast('저장했어요. 파일을 열면 인쇄 창이 떠요'); return true; }
+    catch (e) { toast('파일 저장이 취소됐어요'); return false; }
+  }
+  async function printSheet() {
+    if (!sheet) { toast('먼저 문제를 뽑아 주세요'); return; }
+    if (desktop && desktop.window && desktop.window.print) {
+      try {
+        if (document.fonts) await document.fonts.ready;
+        const ok = await desktop.window.print();
+        if (ok) { await saveSheet(false); toast('인쇄했고 기록에 저장했어요'); }
+        else toast('인쇄를 취소했어요. 기록에는 저장하지 않았어요');
+      } catch (e) { toast('인쇄 창을 열지 못했어요. 창을 한 번 누른 뒤 다시 해 주세요'); }
+      return;
+    }
+    if (downloads) {
+      const ok = await downloadSheet();
+      if (ok) { await saveSheet(false); toast('인쇄용 파일을 저장하고 기록에 남겼어요. 파일을 열면 인쇄 창이 떠요'); }
+      return;
+    }
+    if (IN_CLAUDE) { toast('여기서는 인쇄 창을 열 수 없어요. 위의 "맥 앱으로 설치"를 눌러 주세요'); return; }
+    // 보통 브라우저(웹 주소로 연 경우): 브라우저 인쇄 창을 바로 연다
+    if (document.fonts) await document.fonts.ready.catch(() => {});
+    await saveSheet(false);
+    window.print();
+    toast('인쇄 창을 열고 기록에 남겼어요. 인쇄하지 않았으면 "안 썼어요"를 눌러 주세요');
+  }
+
+  // ---------- 앱 아이콘 ----------
+  function drawIcon() {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#F4EFE6'; g.beginPath(); g.roundRect(8, 8, 240, 240, 52); g.fill();
+    const cube = (cx, cy, s, side) => {
+      const h = s * 0.58;
+      g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#5B4A2F';
+      g.fillStyle = '#F7E4B8'; g.beginPath(); g.moveTo(cx, cy - h); g.lineTo(cx + s, cy - h + h); g.lineTo(cx, cy + h); g.lineTo(cx - s, cy); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#E8CC93'; g.beginPath(); g.moveTo(cx - s, cy); g.lineTo(cx, cy + h); g.lineTo(cx, cy + h + s * 1.1); g.lineTo(cx - s, cy + s * 1.1); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = side; g.beginPath(); g.moveTo(cx, cy + h); g.lineTo(cx + s, cy); g.lineTo(cx + s, cy + s * 1.1); g.lineTo(cx, cy + h + s * 1.1); g.closePath(); g.fill(); g.stroke();
+    };
+    cube(98, 128, 48, '#D9B676'); cube(158, 128, 48, '#B4462F'); cube(128, 72, 48, '#D9B676');
+    return c.toDataURL('image/png');
+  }
+
+  // ---------- 시작 ----------
+  buildControls();
+  saved = lsGet('sheets', []).map(unpackSheet);
+  const cur = lsGet('current', null);
+  if (cur) { try { sheet = unpackSheet(cur); sheet.saved = !!lsGet('currentSaved', false); } catch (e) { sheet = null; } }
+  renderAll();
+  if (!IN_CLAUDE) $('#dl').hidden = false;
+  if (!sheet) generate();
+  (async () => {
+    if (!window.claude || !claude.use) return;
+    const [d, dl, dbx, us] = await Promise.all([
+      claude.use('desktop').catch(() => null), claude.use('downloads').catch(() => null),
+      claude.use('db').catch(() => null), claude.use('user').catch(() => null)]);
+    desktop = d; downloads = dl;
+    if (us) { try { uid = await us.id(); } catch (e) { uid = null; } }
+    db = dbx;
+    if (desktop && desktop.window) {
+      desktop.app.dock.setIcon(drawIcon()).catch(() => {});
+    } else {
+      const st = desktop && desktop.install ? await desktop.install.state().catch(() => 'unavailable') : 'unavailable';
+      const btn = $('#install');
+      if (st === 'available' || (st === 'installed' && desktop.install.open)) {
+        btn.hidden = false;
+        btn.textContent = st === 'installed' ? '맥 앱 열기' : '맥 앱으로 설치';
+        if (st === 'available') printHint = ' · 맥 앱으로 설치하면 인쇄 버튼으로 바로 인쇄돼요';
+        btn.onclick = async () => {
+          const res = await (st === 'installed' ? desktop.install.open() : desktop.install.request()).catch(() => 'failed');
+          if (res === 'installed') toast('설치했어요. 앱에서 열면 바로 인쇄돼요');
+        };
+      }
+      $('#dl').hidden = !downloads;
+      if (!printHint && downloads) printHint = ' · 여기서 인쇄를 누르면 인쇄용 파일이 저장돼요';
+    }
+    renderSaveState();
+    await loadSaved();
+  })();
+})();
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function(){});</script>
+</body>
+</html>
