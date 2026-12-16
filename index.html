@@ -147,7 +147,8 @@ details[open] summary::after{content:'−'}
         <div class="row"><label for="title">제목</label></div>
         <input type="text" id="title" maxlength="40">
         <div class="row" style="margin-top:8px"><label>종이</label></div>
-        <div class="seg" id="paper"><button data-v="a3l">A3 가로</button><button data-v="a4l">A4 가로</button><button data-v="a4p">A4 세로</button></div>
+        <div class="seg" id="paper"><button data-v="a3l">A3 가로</button><button data-v="a4l">A4 가로</button><button data-v="a4p">A4 세로</button><button data-v="p46">사진 10×15</button><button data-v="p57">사진 13×18</button></div>
+        <p class="hint" style="margin:4px 0 0">사진 크기는 한 장에 한 문제씩 크게 나와요.</p>
         <div class="row" style="margin-top:8px"><label>카드에 보일 것</label></div>
         <div class="seg" id="mode"><button data-v="both">그림+높이표</button><button data-v="pic">그림만</button><button data-v="table">높이표만</button></div>
         <div class="row"><label for="countBox">"큐브는 모두 몇 개?" 칸</label><input type="checkbox" id="countBox"></div>
@@ -717,7 +718,7 @@ const Render = (() => {
   }
 
   // 종이 크기 (mm)
-  const PAPER = { a3l: [420, 297], a4l: [297, 210], a4p: [210, 297] };
+  const PAPER = { a3l: [420, 297], a4l: [297, 210], a4p: [210, 297], p46: [102, 152], p57: [127, 178] };
 
   function gridFor(n, aw, ah, cardAspect) {
     let best = null;
@@ -752,8 +753,54 @@ const Render = (() => {
   }
 
   // 시트 한 장 SVG. problems: [{...prob, num}], opt: {paper, title, subtitle, ...카드 옵션}
+  // 사진 크기(10×15, 13×18cm): 문제 하나를 크게, 놀이 방법은 그 문제에 쓰인 것만 짧게
+  function photoSheet(problems, opt, PW, PH) {
+    const M = 5;
+    let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}mm" height="${PH}mm" viewBox="0 0 ${PW} ${PH}">`;
+    o += `<rect width="${PW}" height="${PH}" fill="#fff"/>`;
+    o += `<text x="${M}" y="${M + 4}" font-family="${FONT}" font-size="4.4" font-weight="800" fill="#2A2418">${esc(opt.title || '나무 블록 입체 퍼즐')}</text>`;
+    const rules = opt.rules === false ? [] : rulesFor(problems, opt);
+    const rSize = PW < 115 ? 2.45 : 2.8, rLine = rSize * 1.5;
+    // 긴 문장은 두 줄로 나눈다
+    const maxChars = Math.floor((PW - 2 * M - 5 - rSize * 1.3) / (rSize * 0.74));
+    const lines = [];
+    rules.forEach((t, i) => {
+      let rest = `${i + 1}. ${t}`, first = true;
+      while (rest.length) {
+        let cut = rest.length <= maxChars ? rest.length : rest.lastIndexOf(' ', maxChars);
+        if (cut <= 0) cut = maxChars;
+        lines.push({ text: rest.slice(0, cut).trim(), lead: first ? `${i + 1}.` : '' });
+        rest = rest.slice(cut).trim(); first = false;
+      }
+    });
+    const rulesH = lines.length ? 5.5 + lines.length * rLine + 2.5 : 0;
+    const top = M + 7, bottom = PH - M - 3.5 - rulesH;
+    const aw = PW - 2 * M, ah = bottom - top;
+    const g = gridFor(problems.length, aw, ah, 100 / 125), gap = 2.5;
+    const cw = (aw - gap * (g.cols - 1)) / g.cols, ch = (ah - gap * (g.rows - 1)) / g.rows;
+    problems.forEach((p, i) => {
+      const c = i % g.cols, r = Math.floor(i / g.cols);
+      const cd = card(p, p.num, opt);
+      o += `<svg x="${f2(M + c * (cw + gap))}" y="${f2(top + r * (ch + gap))}" width="${f2(cw)}" height="${f2(ch)}" viewBox="0 0 ${cd.W} ${cd.H}" preserveAspectRatio="xMidYMid meet">${cd.svg}</svg>`;
+    });
+    if (lines.length) {
+      const ry = bottom + 2, rw = PW - 2 * M;
+      o += `<rect x="${M}" y="${f2(ry)}" width="${f2(rw)}" height="${f2(rulesH - 2)}" rx="1.8" fill="#FBF6EC" stroke="#E4D8C2" stroke-width="0.3"/>`;
+      o += `<text x="${M + 2.5}" y="${f2(ry + 4)}" font-family="${FONT}" font-size="${rSize + 0.3}" font-weight="800" fill="#2A2418">놀이 방법</text>`;
+      lines.forEach((l, i) => {
+        const ty = ry + 4.6 + (i + 1) * rLine;
+        const body = l.lead ? `<tspan font-weight="800">${esc(l.lead)}</tspan>${esc(l.text.slice(l.lead.length))}` : esc(l.text);
+        o += `<text x="${f2(M + 2.5 + (l.lead ? 0 : rSize * 1.3))}" y="${f2(ty)}" font-family="${FONT}" font-size="${rSize}" fill="#3E3628">${body}</text>`;
+      });
+    }
+    o += `<text x="${M}" y="${PH - M + 1}" font-family="${FONT}" font-size="2.3" fill="#8A806E">${esc(opt.footer || '')}</text>`;
+    o += `<text x="${PW - M}" y="${PH - M + 1}" font-family="${FONT}" font-size="2.3" text-anchor="end" fill="#8A806E">정답은 앱의 정답 보기에서 확인해요</text>`;
+    return o + '</svg>';
+  }
+
   function sheet(problems, opt) {
     const [PW, PH] = PAPER[opt.paper || 'a3l'];
+    if (PW < 160) return photoSheet(problems, opt, PW, PH);
     const M = 9;
     let o = `<svg xmlns="http://www.w3.org/2000/svg" width="${PW}mm" height="${PH}mm" viewBox="0 0 ${PW} ${PH}">`;
     o += `<rect width="${PW}" height="${PH}" fill="#fff"/>`;
@@ -1065,7 +1112,7 @@ const Render = (() => {
   }
 
   // ---------- 그리기 ----------
-  const PER_PAGE = { a3l: 10, a4l: 4, a4p: 4 };
+  const PER_PAGE = { a3l: 10, a4l: 4, a4p: 4, p46: 1, p57: 1 };
   function pagesOf() {
     if (!sheet) return [];
     const per = PER_PAGE[S.paper], pages = [];
@@ -1126,7 +1173,7 @@ const Render = (() => {
     const chains = sheet.probs.filter(p => p.chain).length;
     const [w] = R.PAPER[S.paper];
     const pages = pagesOf().length;
-    const paper = { a3l: 'A3 가로', a4l: 'A4 가로', a4p: 'A4 세로' }[S.paper];
+    const paper = { a3l: 'A3 가로', a4l: 'A4 가로', a4p: 'A4 세로', p46: '사진 10×15', p57: '사진 13×18' }[S.paper];
     el.textContent = `${sheet.probs.length}문제 (${lv[0]}~${lv[lv.length - 1]}단계${chains ? ', 이어지는 문제 포함' : ''}) · ${paper} ${pages}장 · ` +
       (sheet.saved ? '인쇄했거나 저장한 시트예요' : '마음에 들면 인쇄를 누르세요. 인쇄하면 같은 모양은 다시 안 나와요') + printHint;
     lsSet('current', packSheet(sheet)); lsSet('currentSaved', !!sheet.saved);
