@@ -147,8 +147,8 @@ details[open] summary::after{content:'−'}
         <div class="row"><label for="title">제목</label></div>
         <input type="text" id="title" maxlength="40">
         <div class="row" style="margin-top:8px"><label>종이</label></div>
-        <div class="seg" id="paper"><button data-v="a3l">A3 가로</button><button data-v="a4l">A4 가로</button><button data-v="a4p">A4 세로</button><button data-v="p46">사진 10×15</button><button data-v="p57">사진 13×18</button></div>
-        <p class="hint" style="margin:4px 0 0">사진 크기는 한 장에 한 문제씩 크게 나와요.</p>
+        <div class="seg" id="paper"><button data-v="a3l">A3 가로</button><button data-v="a4l">A4 가로</button><button data-v="a4p">A4 세로</button><button data-v="p46">사진 4×6</button><button data-v="p57">사진 5×7</button></div>
+        <p class="hint" style="margin:4px 0 0">사진은 한 장에 한 문제씩 크게 나와요. 4×6은 10×15cm, 5×7은 13×18cm예요. 모르겠으면 가장 흔한 4×6으로 뽑으면 돼요.</p>
         <div class="row" style="margin-top:8px"><label>카드에 보일 것</label></div>
         <div class="seg" id="mode"><button data-v="both">그림+높이표</button><button data-v="pic">그림만</button><button data-v="table">높이표만</button></div>
         <div class="row"><label for="countBox">"큐브는 모두 몇 개?" 칸</label><input type="checkbox" id="countBox"></div>
@@ -1175,7 +1175,7 @@ const Render = (() => {
     const chains = sheet.probs.filter(p => p.chain).length;
     const [w] = R.PAPER[S.paper];
     const pages = pagesOf().length;
-    const paper = { a3l: 'A3 가로', a4l: 'A4 가로', a4p: 'A4 세로', p46: '사진 10×15', p57: '사진 13×18' }[S.paper];
+    const paper = { a3l: 'A3 가로', a4l: 'A4 가로', a4p: 'A4 세로', p46: '사진 4×6', p57: '사진 5×7' }[S.paper];
     el.textContent = `${sheet.probs.length}문제 (${lv[0]}~${lv[lv.length - 1]}단계${chains ? ', 이어지는 문제 포함' : ''}) · ${paper} ${pages}장 · ` +
       (sheet.saved ? '인쇄했거나 저장한 시트예요' : '마음에 들면 인쇄를 누르세요. 인쇄하면 같은 모양은 다시 안 나와요') + printHint;
     lsSet('current', packSheet(sheet)); lsSet('currentSaved', !!sheet.saved);
